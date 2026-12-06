@@ -11,6 +11,12 @@ enum class ShapeType {
     Circle
 };
 
+enum class SlopeDirection {
+    None,
+    RisingRight,
+    RisingLeft
+};
+
 class Entity {
     public:
         Entity(float x, float y, float w, float h);
@@ -100,6 +106,11 @@ class Entity {
         float GetColOffsetY() const { return m_ColOffsetY; }
         float GetColW() const { return m_ColW; }
         float GetColH() const { return m_ColH; }
+        void SetSlopeDirection(SlopeDirection direction) { m_SlopeDirection = direction; }
+        SlopeDirection GetSlopeDirection() const { return m_SlopeDirection; }
+
+        void SetSortOrder(int order) { m_SortOrder = order; }
+        int  GetSortOrder() const { return m_SortOrder; }
 
     private:
         float m_X, m_Y;
@@ -129,6 +140,8 @@ class Entity {
         float m_ColOffsetY = 0.0f;
         float m_ColW = 0.0f;
         float m_ColH = 0.0f;
+        SlopeDirection m_SlopeDirection = SlopeDirection::None;
+        int m_SortOrder = 0;
         
 
         Uint8 m_ColorR = 255;

@@ -611,6 +611,12 @@ void EditorUI::Draw(Scene& scene, float deltaTime, Application& app, SDL_Rendere
                         ImGui::Checkbox("Billboard", &billboard);
                         ImGui::EndDisabled();
                         ImGui::TextDisabled("Billboard is for 3D cameras (not used in 2D).");
+
+                        int sortOrder = selected->GetSortOrder();
+                        if (ImGui::DragInt("Sort Order", &sortOrder, 1)) {
+                            selected->SetSortOrder(sortOrder);
+                        }
+                        ImGui::TextDisabled("Lower = behind player, Higher = in front");
                     }
 
                     if (ImGui::CollapsingHeader("Mesh Component", ImGuiTreeNodeFlags_None)) {
@@ -806,6 +812,16 @@ void EditorUI::Draw(Scene& scene, float deltaTime, Application& app, SDL_Rendere
                         bool solid = selected->IsSolid();
                         if (ImGui::Checkbox("Solid (blocks player)", &solid)) {
                             selected->SetSolid(solid);
+                        }
+
+                        int slopeDirection = static_cast<int>(selected->GetSlopeDirection());
+                        const char* slopeDirections[] = {
+                            "Rectangle",
+                            "Slope rises right",
+                            "Slope rises left"
+                        };
+                        if (ImGui::Combo("Collider Shape", &slopeDirection, slopeDirections, 3)) {
+                            selected->SetSlopeDirection(static_cast<SlopeDirection>(slopeDirection));
                         }
 
                         bool useCol = selected->UseCustomCollider();

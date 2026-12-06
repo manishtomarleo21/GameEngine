@@ -3,6 +3,7 @@
 #include "Engine/Physics/Physics.h"
 #include "Engine/Audio/Audio.h"
 #include "Engine/Resources/TextureManager.h"
+#include <algorithm>
 #include <fstream>
 #include <sstream>
 #include <iostream>
@@ -119,7 +120,22 @@ void Scene::Update(float deltaTime){
 
 void Scene::Renderer(SDL_Renderer* renderer, float viewW, float viewH) {
     m_Tilemap.Render(renderer, m_Camera.GetX(), m_Camera.GetY(), viewW, viewH);
+    std::vector<Entity*> drawList;
+    drawList.reserve(m_Entities.size());
     for (auto& entity : m_Entities) {
+        if (entity && entity->IsVisible()) {
+            drawList.push_back(entity.get());
+        }
+    }
+
+    std::stable_sort(drawList.begin(), drawList.end(), [](const Entity* a, const Entity* b) {
+        if (a->GetSortOrder() != b->GetSortOrder()) {
+            return a->GetSortOrder() < b->GetSortOrder();
+        }
+        return a->GetY() + a->GetH() < b->GetY() + b->GetH();
+    });
+
+    for (Entity* entity : drawList) {
         // Temporary offset by camera
         float originalX = entity->GetX();
         float originalY = entity->GetY();
@@ -150,12 +166,10 @@ void Scene::KeepPlayerInBounds() {
     auto& player = m_Entities[0];
     float x = player->GetX();
     float y = player->GetY();
-    float w = player->GetW();
     float h = player->GetH();
 
     if (x < 0) x = 0;
     if (y < 0) y = 0;
-    if (x + w > m_WorldWidth)  x = m_WorldWidth  - w;
     if (y + h > m_WorldHeight) y = m_WorldHeight - h;
 
     player->SetPosition(x, y);
@@ -307,6 +321,8 @@ void Scene::DuplicateSelectedEntity() {
     copy->SetVelocity(selected->GetVelX(), selected->GetVelY());
     copy->SetSpriteOffset(selected->GetSpriteOffsetX(), selected->GetSpriteOffsetY());
     copy->SetSolid(selected->IsSolid());
+    copy->SetSlopeDirection(selected->GetSlopeDirection());
+    copy->SetSortOrder(selected->GetSortOrder());
 
     copy->SetTexture(selected->GetTexture());
 
@@ -323,7 +339,7 @@ bool Scene::SaveToFile(const std::string& path){
         return false;
     }
     // Header
-    file << "SCENE_VERSION 7\n";
+    file << "SCENE_VERSION 9\n";
     file << std::setprecision(std::numeric_limits<float>::max_digits10);
     // Background
     file << "BG " << m_BgR << " " << m_BgG << " " << m_BgB << "\n";
@@ -363,6 +379,8 @@ bool Scene::SaveToFile(const std::string& path){
              << " " << entity->GetColW()
              << " " << entity->GetColH()
              << " " << entity->UseAutoColliderFromImage()
+             << " " << entity->GetSortOrder()
+             << " " << static_cast<int>(entity->GetSlopeDirection())
              << "\n";
     }
     m_Tilemap.Save(file);
@@ -453,6 +471,9 @@ bool Scene::LoadFromFile(const std::string& path, SDL_Renderer* renderer) {
             float colliderH = 0.0f;
             bool autoColliderFromImage = false;
             bool hasAutoColliderMode = false;
+            int sortOrder = 0;
+            bool hasSortOrder = false;
+            int slopeDirection = static_cast<int>(SlopeDirection::None);
             std::string name;
             std::string texturePath;
 
@@ -468,6 +489,12 @@ bool Scene::LoadFromFile(const std::string& path, SDL_Renderer* renderer) {
                                      >> colliderH);
             if (hasCustomCollider) {
                 hasAutoColliderMode = static_cast<bool>(ss >> autoColliderFromImage);
+            }
+            if (hasAutoColliderMode) {
+                hasSortOrder = static_cast<bool>(ss >> sortOrder);
+            }
+            if (hasSortOrder) {
+                ss >> slopeDirection;
             }
 
             auto entity = std::make_unique<Entity>(x, y, w, h);
@@ -490,6 +517,15 @@ bool Scene::LoadFromFile(const std::string& path, SDL_Renderer* renderer) {
             }
             if (hasCustomCollider) {
                 entity->SetUseCustomCollider(useCustomCollider);
+            }
+            if (hasSortOrder) {
+                entity->SetSortOrder(sortOrder);
+            }
+            if (slopeDirection >= static_cast<int>(SlopeDirection::None) &&
+                slopeDirection <= static_cast<int>(SlopeDirection::RisingLeft)) {
+                entity->SetSlopeDirection(static_cast<SlopeDirection>(slopeDirection));
+            } else {
+                std::cerr << "Invalid slope direction in scene: " << path << std::endl;
             }
 
             m_Entities.push_back(std::move(entity));

@@ -1,5 +1,6 @@
 #include "Engine/Physics/Collision.h"
 #include <algorithm>
+#include <cmath>
 
 bool Collision::Check(const Entity& a, const Entity& b) {
     float ax, ay, aw, ah;
@@ -23,6 +24,25 @@ void Collision::Resolve(Entity& a, Entity& b) {
     float overlapY = std::min(ay + ah, by + bh) - std::max(ay, by);
 
     if (overlapX <= 0.0f || overlapY <= 0.0f) return;
+
+    const SlopeDirection slope = b.GetSlopeDirection();
+    if (slope != SlopeDirection::None) {
+        const float supportLeft = std::max(ax, bx);
+        const float supportRight = std::min(ax + aw, bx + bw);
+        const bool risingRight = slope == SlopeDirection::RisingRight;
+        const float supportX = risingRight ? supportRight : supportLeft;
+        const float slopeProgress = std::clamp((supportX - bx) / bw, 0.0f, 1.0f);
+        const float surfaceY = risingRight
+            ? by + bh * (1.0f - slopeProgress)
+            : by + bh * slopeProgress;
+
+        if (a.GetVelY() >= 0.0f && ay < by + bh && ay + ah >= surfaceY) {
+            const float offsetY = ay - a.GetY();
+            a.SetPosition(a.GetX(), surfaceY - ah - offsetY);
+            a.SetVelocity(a.GetVelX(), 0.0f);
+        }
+        return;
+    }
 
     if (overlapX < overlapY) {
         // Resolve on X axis

@@ -16,6 +16,7 @@ class Camera {
 
         void SetBounds(float minX, float minY, float maxX, float maxY);
         void EnableBounds(bool enable) { m_BoundsEnabled = enable; }
+        void EnableHorizontalBounds(bool enable) { m_HorizontalBoundsEnabled = enable; }
 
     private:
         void ClampToBounds(float windowWidth, float windowHeight);
@@ -24,6 +25,7 @@ class Camera {
         float m_SmoothSpeed = 5.0f;   // higher = faster follow
 
         bool  m_BoundsEnabled = false;
+        bool  m_HorizontalBoundsEnabled = true;
         float m_MinX = 0.0f;
         float m_MinY = 0.0f;
         float m_MaxX = 2000.0f;

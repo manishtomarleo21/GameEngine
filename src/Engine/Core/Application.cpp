@@ -63,6 +63,7 @@ if (player && sheet) {
     Audio::Get().LoadMusic("bgm", "assets/audio/bgm.mp3");
 
     m_Scene->SetCameraBounds(0.0f, 0.0f, 2000.0f, 1200.0f); 
+    m_Scene->GetCamera().EnableHorizontalBounds(false);
     m_Scene->EnableGravityOnEntity(1, 1.0f, 0.7f);
     // m_Scene->EnableGravityOnEntity(2, 1.0f, 0.6f); // optional
     m_Scene->SetEntityFriction(1, 0.15f);
@@ -97,12 +98,14 @@ void Application::Run(){
         if (m_Mode == EditorMode::Play) {
             m_Scene->Update(deltaTime);
 
-            int windowW, windowH;
-            m_Window->GetSize(windowW, windowH);
             m_Scene->KeepPlayerInBounds();
 
-            // Camera follows player
-            m_Scene->UpdateCamera(static_cast<float>(windowW), static_cast<float>(windowH), deltaTime);
+            // Use the rendered game-view size so the camera threshold matches the viewport.
+            m_Scene->UpdateCamera(
+                static_cast<float>(m_GameViewport.GetWidth()),
+                static_cast<float>(m_GameViewport.GetHeight()),
+                deltaTime
+            );
         }    
         m_ImGui->BeginFrame();
         m_EditorUI.Draw(*m_Scene, deltaTime, *this, m_Window->GetRenderer());
